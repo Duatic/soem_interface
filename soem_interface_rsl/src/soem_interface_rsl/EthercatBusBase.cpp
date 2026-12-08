@@ -279,13 +279,13 @@ struct EthercatBusBaseTemplateAdapter::EthercatSlaveBaseImpl {
     sentProcessData_ = false;
 
     int expectedWorkingCounter = ecatContext_.grouplist[0].outputsWKC * 2 + ecatContext_.grouplist[0].inputsWKC;
-    //! Check the working counter.
-    if (wkc_ < expectedWorkingCounter) {
+    //! Check the working counter. One above the expected value is impossible on a healthy bus and means corrupt inputs.
+    if (wkc_ != expectedWorkingCounter) {
       ++workingCounterTooLowCounter_;
-      MELO_DEBUG_STREAM("[soem_interface_rsl::" << name_ << "] Working counter too low counter: " << workingCounterTooLowCounter_)
+      MELO_DEBUG_STREAM("[soem_interface_rsl::" << name_ << "] Unexpected working counters in a row: " << workingCounterTooLowCounter_)
       MELO_DEBUG_THROTTLE_STREAM(1.0, "[soem_interface_rsl::" << getName() << "] Update Read:" << this);
-      MELO_WARN_STREAM("[soem_interface_rsl::" << name_ << "] Working counter is too low: " << wkc_.load() << " < "
-                                               << expectedWorkingCounter << ", wkc's to low in a row: " << workingCounterTooLowCounter_);
+      MELO_WARN_STREAM("[soem_interface_rsl::" << name_ << "] Working counter is unexpected: " << wkc_.load() << " != "
+                                               << expectedWorkingCounter << ", unexpected wkc's in a row: " << workingCounterTooLowCounter_);
       {
         std::lock_guard<std::mutex> guard(contextMutex_);
         MELO_WARN_STREAM("[soem_interface_rsl" << name_ << "] For all slaves alStatusCode: 0x" << std::setfill('0') << std::setw(8)
@@ -293,12 +293,12 @@ struct EthercatBusBaseTemplateAdapter::EthercatSlaveBaseImpl {
                                                << ec_ALstatuscode2string(ecatContext_.slavelist[0].ALstatuscode));
       }
       if (workingCounterTooLowCounter_ > maxWorkingCounterTooLow_) {
-        MELO_ERROR_THROTTLE_STREAM(1.0, "[soem_interface_rsl" << name_ << "] Bus is not ok. Too many working counter too low in a row: "
+        MELO_ERROR_THROTTLE_STREAM(1.0, "[soem_interface_rsl" << name_ << "] Bus is not ok. Too many unexpected working counters in a row: "
                                                               << workingCounterTooLowCounter_)
       }
       return;
     }
-    // Reset working counter too low counter.
+    // Reset the count of unexpected working counters in a row.
     workingCounterTooLowCounter_ = 0;
 
     //! Each slave attached to this bus reads its data to the buffer.
