@@ -51,3 +51,7 @@ EthercatSlaves can be added with addSlave(). After all the slaves have been adde
 
 #### EthercatBusManagerBase
 If multiple buses are connected to the same master then the buses are managed by the EthercatBusManagerBase.
+
+---
+
+EtherCAT® is a registered trademark and patented technology, licensed by Beckhoff Automation GmbH, Germany.
